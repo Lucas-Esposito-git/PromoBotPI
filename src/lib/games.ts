@@ -23,7 +23,11 @@ export interface Game {
   historicalLow?: number | null;
   source?: CatalogSource;
 }
-export type CatalogCursor = { steam: number | null; br: number | null; free: number | null };
+export type CatalogCursor = {
+  steam: number | null;
+  br: number | null;
+  free: number | null;
+};
 export interface CatalogPage {
   games: Game[];
   page: number;
@@ -33,17 +37,30 @@ export interface CatalogPage {
   nextCursor?: CatalogCursor;
   warnings?: string[];
 }
-export const gameKey = (game: Game) => `${game.source === "free" ? "free" : game.currency === "BRL" ? "app" : "cheap"}:${game.id}`;
-// A Steam App ID identifies the same game in Steam and GG.deals. Keep the
-// cheapest verified BRL representation; do not invent a store behind GG.deals.
+export const gameKey = (game: Game) =>
+  `${game.source === "free" ? "free" : game.currency === "BRL" ? "app" : "cheap"}:${game.id}`;
+// Steam e GG.deals compartilham o ID do jogo. No empate, mantenha a oferta direta da Steam.
 export function preferGame(current: Game | undefined, incoming: Game): Game {
   if (!current) return incoming;
   if (incoming.promotionalPrice < current.promotionalPrice) return incoming;
-  if (incoming.promotionalPrice === current.promotionalPrice && incoming.source === "steam") return incoming;
+  if (
+    incoming.promotionalPrice === current.promotionalPrice &&
+    incoming.source === "steam"
+  )
+    return incoming;
   return current;
 }
-export const discountPercent = (original: number | null, promotional: number) =>
-  original !== null && original > 0 ? Math.max(0, Math.round((1 - promotional / original) * 100)) : 0;
+export const discountPercent = (
+  original: number | null,
+  promotional: number,
+) =>
+  original !== null && original > 0
+    ? Math.max(0, Math.round((1 - promotional / original) * 100))
+    : 0;
+const currencyFormat = {
+  BRL: new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }),
+  USD: new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" }),
+};
+
 export const money = (value: number, currency: "BRL" | "USD" = "USD") =>
-  new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(value);
-export const usd = (value: number) => money(value, "USD");
+  currencyFormat[currency].format(value);

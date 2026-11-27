@@ -1,5 +1,4 @@
-
-import GamesPage from "../front/pages/GamesPage";
+import GamesPage from "@/front/pages/GamesPage";
 
 export default function Home() {
   return <GamesPage />;

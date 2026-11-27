@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import GameList from "../components/GameList";
-import type { CatalogSource } from "../services/games";
-import { discountPercent } from "../services/games";
+import type { CatalogSource } from "@/lib/games";
+import { catalogSourceSchema } from "@/lib/catalog-api";
+import { discountPercent } from "@/lib/games";
 import { useGames } from "../hooks/useGames";
 import { anton } from "../fonts";
 import Image from "next/image";
@@ -66,6 +67,7 @@ export default function GamesPage() {
             </svg>
             <input
               type="search"
+              maxLength={120}
               aria-label="Pesquisar jogos"
               placeholder="Pesquisar jogos..."
               className="min-w-0 flex-1 bg-transparent text-sm text-[#e6e7eb] outline-none placeholder:text-[#818895]"
@@ -172,7 +174,10 @@ export default function GamesPage() {
         <select
           id="price-region"
           value={source}
-          onChange={(event) => setSource(event.target.value as CatalogSource)}
+          onChange={(event) => {
+            const selection = catalogSourceSchema.safeParse(event.target.value);
+            if (selection.success) setSource(selection.data);
+          }}
           className="rounded-lg border border-slate-700 bg-[#222837] p-3 text-sm"
         >
           <option value="all">Todas as fontes · Brasil + grátis</option>

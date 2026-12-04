@@ -20,6 +20,7 @@ export const savedOfferSchema = z.object({
     tipo: z.enum(["loja", "agregador"]),
   }),
 });
+
 export type SavedOffer = z.infer<typeof savedOfferSchema>;
 
 export const savedOffersPageSchema = z.object({

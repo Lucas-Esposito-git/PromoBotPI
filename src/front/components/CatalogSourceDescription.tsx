@@ -27,6 +27,7 @@ const providers = {
 
 function ProviderLink({ source }: { source: keyof typeof providers }) {
   const { name, url } = providers[source];
+
   return (
     <a
       href={url}

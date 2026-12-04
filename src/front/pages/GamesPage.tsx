@@ -182,7 +182,10 @@ export default function GamesPage() {
           value={source}
           onChange={(event) => {
             const selection = catalogSourceSchema.safeParse(event.target.value);
-            if (selection.success) setSource(selection.data);
+
+            if (selection.success) {
+              setSource(selection.data);
+            }
           }}
           className="rounded-lg border border-slate-700 bg-[#222837] p-3 text-sm"
         >

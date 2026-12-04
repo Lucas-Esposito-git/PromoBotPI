@@ -8,7 +8,9 @@ export const catalogSourceSchema = z.enum([
   "usd",
   "free",
 ]);
+
 const cursorPage = z.number().int().min(0).max(2000).nullable();
+
 export const catalogCursorSchema = z.strictObject({
   steam: cursorPage,
   br: cursorPage,
@@ -16,13 +18,16 @@ export const catalogCursorSchema = z.strictObject({
 });
 
 const webUrl = z.url({ protocol: /^https?$/ });
+
 const price = z.number().nonnegative();
+
 const offerSchema = z.object({
   store: z.string(),
   price,
   originalPrice: price.nullable(),
   url: webUrl,
 });
+
 const gameSchema = z.object({
   id: z.number().int(),
   title: z.string(),
@@ -40,6 +45,7 @@ const gameSchema = z.object({
   historicalLow: price.nullable().optional(),
   source: catalogSourceSchema.optional(),
 });
+
 const catalogPageSchema = z.object({
   games: z.array(gameSchema),
   page: z.number().int().nonnegative(),
@@ -55,25 +61,34 @@ export async function fetchCatalogPage(
   source: CatalogSource,
   page = 0,
   cursor?: CatalogCursor,
-  signal?: AbortSignal,
+  signal?: AbortSignal
 ): Promise<CatalogPage> {
   const query = new URLSearchParams({
     title: title.trim(),
     source,
     page: String(page),
   });
-  if (source === "all" && cursor) query.set("cursor", JSON.stringify(cursor));
+
+  if (source === "all" && cursor) {
+    query.set("cursor", JSON.stringify(cursor));
+  }
+
   const response = await fetch(`/api/catalogo?${query}`, { signal });
+
   const body: unknown = await response.json();
+
   if (!response.ok) {
     const error = z.object({ error: z.string() }).safeParse(body);
     throw new Error(
-      error.success
-        ? error.data.error
-        : "Não foi possível carregar as ofertas.",
+      error.success ? error.data.error : "Não foi possível carregar as ofertas."
     );
   }
+
   const parsed = catalogPageSchema.safeParse(body);
-  if (!parsed.success) throw new Error("Resposta inesperada do catálogo.");
+
+  if (!parsed.success) {
+    throw new Error("Resposta inesperada do catálogo.");
+  }
+
   return parsed.data;
 }

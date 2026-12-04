@@ -1,5 +1,5 @@
 "use client";
-<<<<<<< Updated upstream
+
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Game } from "@/lib/games";
@@ -14,128 +14,75 @@ import {
 
 const button =
   "rounded bg-purple-600 px-4 py-2 text-sm text-white disabled:opacity-40";
+
 const input =
   "rounded border border-slate-600 bg-slate-900 px-3 py-2 text-white";
+
 async function api(path: string, options?: RequestInit): Promise<unknown> {
-  const response = await fetch(path, options);
-  if (response.status === 204) return null;
-  const data: unknown = await response.json();
-  if (!response.ok) {
-    const error = z.object({ error: z.string() }).safeParse(data);
-    throw new Error(error.success ? error.data.error : "A operação falhou.");
-  }
-  return data;
-}
-
-async function listOffers(page: number, signal?: AbortSignal) {
-  return savedOffersPageSchema.parse(
-    await api(`/api/promocoes?page=${page}`, { signal }),
-  );
-=======
-
-import { useEffect, useState } from "react";
-import type { Game } from "@/front/services/games";
-import { money } from "@/front/services/games";
-import type { OfertaSalva } from "@/back/repositories/promocao.repository";
-
-const button =
-  "rounded bg-purple-600 px-4 py-2 text-sm text-white disabled:opacity-40";
-
-const input =
-  "rounded border border-slate-600 bg-slate-900 px-3 py-2 text-white";
-
-async function requestApi(path: string, options?: RequestInit) {
   const response = await fetch(path, options);
 
   if (response.status === 204) {
     return null;
   }
 
-  const data = await response.json();
+  const data: unknown = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.error ?? "A operação falhou.");
+    const error = z.object({ error: z.string() }).safeParse(data);
+    throw new Error(error.success ? error.data.error : "A operação falhou.");
   }
 
   return data;
->>>>>>> Stashed changes
+}
+
+async function listOffers(page: number, signal?: AbortSignal) {
+  return savedOffersPageSchema.parse(
+    await api(`/api/promocoes?page=${page}`, { signal })
+  );
 }
 
 export default function AdminPromocoes() {
   const [token, setToken] = useState("");
   const [term, setTerm] = useState("");
   const [games, setGames] = useState<Game[]>([]);
-<<<<<<< Updated upstream
   const [saved, setSaved] = useState<SavedOffer[]>([]);
-=======
-  const [saved, setSaved] = useState<OfertaSalva[]>([]);
->>>>>>> Stashed changes
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-<<<<<<< Updated upstream
   const initialRequest = useRef<AbortController | null>(null);
   const canEdit = !busy && token.length >= 32;
+
   async function refresh(current: number) {
     initialRequest.current?.abort();
     const data = await listOffers(current);
-=======
-
-  async function refreshSavedOffers(current: number) {
-    const data = await requestApi(`/api/promocoes?page=${current}`);
->>>>>>> Stashed changes
     setSaved(data.ofertas);
     setHasMore(data.hasMore);
     setPage(current);
   }
-<<<<<<< Updated upstream
+
   useEffect(() => {
     const controller = new AbortController();
     initialRequest.current = controller;
     listOffers(0, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) {
-=======
-
-  useEffect(() => {
-    let active = true;
-    requestApi("/api/promocoes?page=0")
-      .then((data) => {
-        if (active) {
->>>>>>> Stashed changes
           setSaved(data.ofertas);
           setHasMore(data.hasMore);
         }
       })
-<<<<<<< Updated upstream
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           setError(error instanceof Error ? error.message : "Erro inesperado.");
         }
       });
+
     return () => controller.abort();
   }, []);
+
   async function run(action: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    setMessage("");
-=======
-      .catch((e) => {
-        if (active) {
-          setError(e.message);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  async function runAdminAction(action: () => Promise<void>) {
     if (busy) {
       return;
     }
@@ -144,7 +91,6 @@ export default function AdminPromocoes() {
     setError("");
     setMessage("");
 
->>>>>>> Stashed changes
     try {
       await action();
     } catch (e) {
@@ -153,18 +99,19 @@ export default function AdminPromocoes() {
       setBusy(false);
     }
   }
-<<<<<<< Updated upstream
-=======
 
->>>>>>> Stashed changes
   const headers = () => ({
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,
   });
-<<<<<<< Updated upstream
+
   async function save(game: Game) {
     const offer = game.offers[0];
-    if (!offer) throw new Error("Oferta sem link.");
+
+    if (!offer) {
+      throw new Error("Oferta sem link.");
+    }
+
     const record = savedOfferSchema.parse(
       await api("/api/promocoes", {
         method: "POST",
@@ -172,31 +119,41 @@ export default function AdminPromocoes() {
         body: JSON.stringify({
           chaveExterna: `steam:${game.id}`,
           titulo: game.title,
-          loja: { nome: "Steam", tipo: "loja" },
+          loja: {
+            nome: "Steam",
+            tipo: "loja",
+          },
           fonte: "steam",
           moeda: "BRL",
           precoPromocional: offer.price,
           precoNormal: offer.originalPrice,
           url: offer.url,
         }),
-      }),
+      })
     );
     await refresh(0);
     setMessage(`Oferta salva no banco. ID: ${record.id}`);
   }
+
   function searchSteam(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void run(async () => {
       const { games } = await fetchCatalogPage(term, "steam");
       setGames(games);
-      if (!games.length)
+
+      if (!games.length) {
         setMessage("Nenhuma promoção encontrada para esse título.");
+      }
     });
   }
 
   async function updatePrice(offer: SavedOffer) {
     const raw = prices[offer.id] ?? String(offer.preco_promocional);
-    if (!raw.trim()) throw new Error("Informe o novo preço.");
+
+    if (!raw.trim()) {
+      throw new Error("Informe o novo preço.");
+    }
+
     await api(`/api/promocoes/${offer.id}`, {
       method: "PATCH",
       headers: headers(),
@@ -204,12 +161,15 @@ export default function AdminPromocoes() {
     });
     await refresh(page);
     setMessage(
-      "Preço atualizado no banco. Alteração manual não modifica a oferta na Steam.",
+      "Preço atualizado no banco. Alteração manual não modifica a oferta na Steam."
     );
   }
 
   function deleteOffer(offer: SavedOffer) {
-    if (!window.confirm("Excluir esta oferta salva?")) return;
+    if (!window.confirm("Excluir esta oferta salva?")) {
+      return;
+    }
+
     void run(async () => {
       await api(`/api/promocoes/${offer.id}`, {
         method: "DELETE",
@@ -226,84 +186,6 @@ export default function AdminPromocoes() {
         <Link href="/" className="text-purple-300 underline">
           Voltar ao catálogo
         </Link>
-=======
-
-  async function saveSteamOffer(game: Game) {
-    const offer = game.offers[0];
-
-    if (!offer) {
-      throw new Error("Oferta sem link.");
-    }
-
-    const record = await requestApi("/api/promocoes", {
-      method: "POST",
-      headers: headers(),
-      body: JSON.stringify({
-        chaveExterna: `steam:${game.id}`,
-        titulo: game.title,
-        loja: {
-          nome: "Steam",
-          tipo: "loja",
-        },
-        fonte: "steam",
-        moeda: "BRL",
-        precoPromocional: offer.price,
-        precoNormal: offer.originalPrice,
-        url: offer.url,
-      }),
-    });
-    await refreshSavedOffers(0);
-    setMessage(`Oferta salva no banco. ID: ${record.id}`);
-  }
-
-  async function searchSteam() {
-    const searchTerm = encodeURIComponent(term);
-    const catalog = await requestApi(
-      `/api/catalogo?source=steam&page=0&title=${searchTerm}`
-    );
-    setGames(catalog.games);
-
-    if (!catalog.games.length) {
-      setMessage("Nenhuma promoção encontrada para esse título.");
-    }
-  }
-
-  async function updateSavedPrice(offer: OfertaSalva) {
-    const enteredPrice = prices[offer.id] ?? String(offer.preco_promocional);
-
-    if (enteredPrice.trim() === "") {
-      throw new Error("Informe o novo preço.");
-    }
-
-    await requestApi(`/api/promocoes/${offer.id}`, {
-      method: "PATCH",
-      headers: headers(),
-      body: JSON.stringify({ precoPromocional: Number(enteredPrice) }),
-    });
-    await refreshSavedOffers(page);
-    setMessage(
-      "Preço atualizado no banco. Alteração manual não modifica a oferta na Steam."
-    );
-  }
-
-  async function deleteSavedOffer(id: string) {
-    await requestApi(`/api/promocoes/${id}`, {
-      method: "DELETE",
-      headers: headers(),
-    });
-    await refreshSavedOffers(page);
-    setMessage("Oferta excluída. O jogo e a loja permanecem cadastrados.");
-  }
-
-  const canWriteOffers = !busy && token.length >= 32;
-
-  return (
-    <main className="min-h-screen bg-slate-950 px-5 py-10 text-slate-100">
-      <div className="mx-auto max-w-5xl space-y-8">
-        <a href="/" className="text-purple-300 underline">
-          Voltar ao catálogo
-        </a>
->>>>>>> Stashed changes
         <h1 className="text-3xl font-bold">Ofertas salvas · Administração</h1>
         <p className="text-sm text-slate-300">
           Selecione uma promoção real da Steam para gravar no PostgreSQL. O
@@ -342,17 +224,7 @@ export default function AdminPromocoes() {
         )}
         <section className="space-y-4 rounded-xl border border-slate-700 p-5">
           <h2 className="text-xl font-semibold">1. Buscar uma promoção real</h2>
-<<<<<<< Updated upstream
           <form onSubmit={searchSteam} className="flex flex-wrap gap-3">
-=======
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void runAdminAction(searchSteam);
-            }}
-            className="flex flex-wrap gap-3"
-          >
->>>>>>> Stashed changes
             <input
               aria-label="Nome do jogo"
               maxLength={120}
@@ -375,15 +247,8 @@ export default function AdminPromocoes() {
                   {game.title} · {money(game.promotionalPrice, "BRL")}
                 </span>
                 <button
-<<<<<<< Updated upstream
                   disabled={!canEdit}
                   onClick={() => void run(() => save(game))}
-=======
-                  disabled={!canWriteOffers}
-                  onClick={() =>
-                    void runAdminAction(() => saveSteamOffer(game))
-                  }
->>>>>>> Stashed changes
                   className={button}
                 >
                   Salvar no banco
@@ -397,13 +262,7 @@ export default function AdminPromocoes() {
             <h2 className="text-xl font-semibold">2. Registros persistidos</h2>
             <button
               disabled={busy}
-<<<<<<< Updated upstream
               onClick={() => void run(() => refresh(page))}
-=======
-              onClick={() =>
-                void runAdminAction(() => refreshSavedOffers(page))
-              }
->>>>>>> Stashed changes
               className={button}
             >
               Consultar banco
@@ -438,49 +297,24 @@ export default function AdminPromocoes() {
                     className={`${input} ml-2 w-32`}
                     value={prices[offer.id] ?? String(offer.preco_promocional)}
                     onChange={(e) =>
-<<<<<<< Updated upstream
                       setPrices((previous) => ({
                         ...previous,
                         [offer.id]: e.target.value,
                       }))
-=======
-                      setPrices({
-                        ...prices,
-                        [offer.id]: e.target.value,
-                      })
->>>>>>> Stashed changes
                     }
                   />
                 </label>
                 <button
-<<<<<<< Updated upstream
                   disabled={!canEdit}
                   className={button}
                   onClick={() => void run(() => updatePrice(offer))}
-=======
-                  disabled={!canWriteOffers}
-                  className={button}
-                  onClick={() =>
-                    void runAdminAction(() => updateSavedPrice(offer))
-                  }
->>>>>>> Stashed changes
                 >
                   Atualizar preço salvo
                 </button>
                 <button
-<<<<<<< Updated upstream
                   disabled={!canEdit}
                   className="rounded bg-red-800 px-4 py-2 text-sm disabled:opacity-40"
                   onClick={() => deleteOffer(offer)}
-=======
-                  disabled={!canWriteOffers}
-                  className="rounded bg-red-800 px-4 py-2 text-sm disabled:opacity-40"
-                  onClick={() => {
-                    if (window.confirm("Excluir esta oferta salva?")) {
-                      void runAdminAction(() => deleteSavedOffer(offer.id));
-                    }
-                  }}
->>>>>>> Stashed changes
                 >
                   Excluir oferta
                 </button>
@@ -491,13 +325,7 @@ export default function AdminPromocoes() {
             <button
               className={button}
               disabled={busy || page === 0}
-<<<<<<< Updated upstream
               onClick={() => void run(() => refresh(page - 1))}
-=======
-              onClick={() =>
-                void runAdminAction(() => refreshSavedOffers(page - 1))
-              }
->>>>>>> Stashed changes
             >
               Anterior
             </button>
@@ -505,13 +333,7 @@ export default function AdminPromocoes() {
             <button
               className={button}
               disabled={busy || !hasMore}
-<<<<<<< Updated upstream
               onClick={() => void run(() => refresh(page + 1))}
-=======
-              onClick={() =>
-                void runAdminAction(() => refreshSavedOffers(page + 1))
-              }
->>>>>>> Stashed changes
             >
               Próxima
             </button>

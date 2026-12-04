@@ -9,6 +9,25 @@ import { useGames } from "../hooks/useGames";
 import { anton } from "../fonts";
 import Image from "next/image";
 
+const sourceSummaries = {
+  all: {
+    value: "Várias",
+    label: "Fontes de ofertas",
+  },
+  br: {
+    value: "GG.deals",
+    label: "Fonte dos preços BR",
+  },
+  free: {
+    value: "Grátis",
+    label: "Resgates disponíveis",
+  },
+  steam: {
+    value: "Steam",
+    label: "Loja brasileira",
+  },
+};
+
 export default function GamesPage() {
   const [search, setSearch] = useState("");
 
@@ -25,17 +44,28 @@ export default function GamesPage() {
     loadMore,
   } = useGames(search, source);
   const storeCount = new Set(
-    games.flatMap((game) => game.offers.map((offer) => offer.store)),
+    games.flatMap((game) => game.offers.map((offer) => offer.store))
   ).size;
   const averageDiscount = games.length
     ? Math.floor(
         games.reduce(
           (sum, game) =>
             sum + discountPercent(game.originalPrice, game.promotionalPrice),
-          0,
-        ) / games.length,
+          0
+        ) / games.length
       )
     : 0;
+
+  const sourceSummary =
+    source === "usd"
+      ? {
+          value: loading ? "…" : storeCount,
+          label: "Lojas nos resultados",
+        }
+      : sourceSummaries[source];
+  const showsBrazilianCurrency =
+    source === "all" || source === "br" || source === "free";
+  const discountSummary = loading ? "…" : `${averageDiscount}%`;
 
   return (
     <main className="min-h-screen bg-[#0e1117] font-sans text-white">
@@ -125,42 +155,18 @@ export default function GamesPage() {
             </p>
             <p className="flex items-center gap-3">
               <span className={`${anton.className} text-[28px] text-[#31d0a0]`}>
-                {source === "all"
-                  ? "Várias"
-                  : source === "br"
-                    ? "GG.deals"
-                    : source === "free"
-                      ? "Grátis"
-                      : source === "steam"
-                        ? "Steam"
-                        : loading
-                          ? "…"
-                          : storeCount}
+                {sourceSummary.value}
               </span>
               <span className="text-sm text-[#778198]">
-                {source === "all"
-                  ? "Fontes de ofertas"
-                  : source === "br"
-                    ? "Fonte dos preços BR"
-                    : source === "free"
-                      ? "Resgates disponíveis"
-                      : source === "steam"
-                        ? "Loja brasileira"
-                        : "Lojas nos resultados"}
+                {sourceSummary.label}
               </span>
             </p>
             <p className="flex items-center gap-3">
               <span className={`${anton.className} text-[28px] text-[#ec2388]`}>
-                {["all", "br", "free"].includes(source)
-                  ? "BRL"
-                  : loading
-                    ? "…"
-                    : `${averageDiscount}%`}
+                {showsBrazilianCurrency ? "BRL" : discountSummary}
               </span>
               <span className="text-sm text-[#778198]">
-                {["all", "br", "free"].includes(source)
-                  ? "Moeda brasileira"
-                  : "Desconto médio"}
+                {showsBrazilianCurrency ? "Moeda brasileira" : "Desconto médio"}
               </span>
             </p>
           </div>

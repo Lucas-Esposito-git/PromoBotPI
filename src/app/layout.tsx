@@ -14,7 +14,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "PromoBot — Promoções de jogos",
-  description: "Compare ofertas de jogos, veja promoções da Steam em reais e encontre jogos grátis.",
+  description:
+    "Compare ofertas de jogos, veja promoções da Steam em reais e encontre jogos grátis.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

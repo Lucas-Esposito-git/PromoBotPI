@@ -1,9 +1,16 @@
+<<<<<<< Updated upstream
 import { useEffect, useRef, useState } from "react";
 import { fetchCatalogPage } from "@/lib/catalog-api";
+=======
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+>>>>>>> Stashed changes
 import {
   gameKey,
   preferGame,
   type CatalogCursor,
+<<<<<<< Updated upstream
   type CatalogSource,
   type Game,
 } from "@/lib/games";
@@ -155,6 +162,199 @@ export function useGames(search: string, source: CatalogSource) {
     loading: !active && !error,
     loadingMore: active && loadingMore,
     error,
+=======
+  type CatalogPage,
+  type CatalogSource,
+  type Game,
+} from "../services/games";
+
+function mergeStoreOffers(current: Game, incoming: Game): Game {
+  const cheapestByStore = new Map(
+    current.offers.map((offer) => [offer.store, offer])
+  );
+
+  for (const offer of incoming.offers) {
+    const currentOffer = cheapestByStore.get(offer.store);
+
+    if (!currentOffer || offer.price < currentOffer.price) {
+      cheapestByStore.set(offer.store, offer);
+    }
+  }
+
+  const offers = [...cheapestByStore.values()].sort(
+    (first, second) => first.price - second.price
+  );
+  const cheapestOffer = offers[0];
+
+  return {
+    ...current,
+    offers,
+    store: cheapestOffer.store,
+    originalPrice: cheapestOffer.originalPrice,
+    promotionalPrice: cheapestOffer.price,
+  };
+}
+
+function mergeCatalogGames(
+  previous: Game[],
+  incoming: Game[],
+  source: CatalogSource
+): Game[] {
+  const gamesByKey = new Map(previous.map((game) => [gameKey(game), game]));
+
+  for (const game of incoming) {
+    const key = gameKey(game);
+    const current = gamesByKey.get(key);
+
+    if (source === "all") {
+      gamesByKey.set(key, preferGame(current, game));
+    } else if (source === "usd" && current) {
+      gamesByKey.set(key, mergeStoreOffers(current, game));
+    } else {
+      gamesByKey.set(key, game);
+    }
+  }
+
+  return [...gamesByKey.values()];
+}
+
+export function useGames(search = "", source: CatalogSource = "all") {
+  const [games, setGames] = useState<Game[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [omitted, setOmitted] = useState(0);
+  const [retryCount, setRetryCount] = useState(0);
+
+  const controllerRef = useRef<AbortController | null>(null);
+  const nextPageRef = useRef(0);
+  const cursorRef = useRef<CatalogCursor | undefined>(undefined);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const requestInProgressRef = useRef(false);
+
+  const requestPage = useCallback(
+    async (page: number, controller: AbortController) => {
+      setError(null);
+
+      try {
+        const query = new URLSearchParams({
+          title: search.trim(),
+          source,
+          page: String(page),
+        });
+
+        if (source === "all" && cursorRef.current) {
+          query.set("cursor", JSON.stringify(cursorRef.current));
+        }
+
+        const response = await fetch(`/api/catalogo?${query}`, {
+          signal: controller.signal,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            typeof data.error === "string"
+              ? data.error
+              : "Não foi possível carregar as ofertas."
+          );
+        }
+        if (!Array.isArray(data.games) || typeof data.hasMore !== "boolean") {
+          throw new Error("Resposta inesperada do catálogo.");
+        }
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        const catalog = data as CatalogPage;
+
+        setGames((previous) =>
+          mergeCatalogGames(page === 0 ? [] : previous, catalog.games, source)
+        );
+        setOmitted((value) =>
+          page === 0 ? catalog.omitted : value + catalog.omitted
+        );
+        setWarnings(catalog.warnings ?? []);
+
+        cursorRef.current = catalog.nextCursor;
+        setHasMore(catalog.hasMore);
+        nextPageRef.current = page + 1;
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setError(
+            error instanceof Error ? error.message : "Erro ao carregar ofertas."
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          requestInProgressRef.current = false;
+          setLoading(false);
+          setLoadingMore(false);
+        }
+      }
+    },
+    [search, source]
+  );
+
+  useEffect(() => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+
+    requestInProgressRef.current = true;
+    nextPageRef.current = 0;
+    cursorRef.current = undefined;
+
+    setWarnings([]);
+    setGames([]);
+    setHasMore(false);
+    setOmitted(0);
+    setError(null);
+    setLoading(true);
+    setLoadingMore(false);
+
+    const timer = setTimeout(() => {
+      void requestPage(0, controller);
+    }, 800);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      controllerRef.current?.abort();
+    };
+  }, [requestPage, retryCount]);
+
+  const loadMore = () => {
+    if (requestInProgressRef.current || !hasMore) {
+      return;
+    }
+
+    requestInProgressRef.current = true;
+    setLoadingMore(true);
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    void requestPage(nextPageRef.current, controller);
+  };
+
+  const retry = () => {
+    if (nextPageRef.current === 0) {
+      setRetryCount((value) => value + 1);
+    } else {
+      loadMore();
+    }
+  };
+
+  return {
+    games,
+    loading,
+    loadingMore,
+    error,
+    hasMore,
+    omitted,
+    warnings,
+>>>>>>> Stashed changes
     loadMore,
     retry,
   };

@@ -13,6 +13,7 @@ const dealsSchema = z.array(
 );
 
 export async function GET(request: Request) {
+<<<<<<< Updated upstream
   const { searchParams } = new URL(request.url);
   try {
     const deals = dealsSchema.parse(
@@ -23,6 +24,26 @@ export async function GET(request: Request) {
     return Response.json(
       { error: "Não foi possível buscar promoções." },
       { status: 502 },
+=======
+  const url = new URL(request.url);
+
+  try {
+    const promocoes = await listarPromocoes(url.searchParams);
+
+    return Response.json(promocoes, {
+      status: 200,
+    });
+  } catch (error) {
+    console.error("Erro ao listar promoções:", error);
+
+    return Response.json(
+      {
+        error: "Não foi possível buscar promoções.",
+      },
+      {
+        status: 502,
+      }
+>>>>>>> Stashed changes
     );
   }
 }

@@ -1,7 +1,16 @@
 "use client";
 
+<<<<<<< Updated upstream
 import type { Game } from "@/lib/games";
 import { money, discountPercent } from "@/lib/games";
+=======
+import type { Game } from "../services/games";
+import {
+  money,
+  gameDiscountLabel,
+  isMonitoredBrazilianPrice,
+} from "../services/games";
+>>>>>>> Stashed changes
 import { anton } from "../fonts";
 
 type Props = {
@@ -12,12 +21,19 @@ type Props = {
 
 export default function GameCard({ game, onSelect, featured = false }: Props) {
   const isFree = game.source === "free";
+<<<<<<< Updated upstream
   const isRegionalPrice =
     !isFree && game.originalPrice === null && game.currency === "BRL";
   const displayPrice = isFree
     ? "Grátis"
     : money(game.promotionalPrice, game.currency);
   const discount = discountPercent(game.originalPrice, game.promotionalPrice);
+=======
+  const discountLabel = gameDiscountLabel(game);
+  const promotionalPriceLabel = isFree
+    ? "Grátis"
+    : money(game.promotionalPrice, game.currency);
+>>>>>>> Stashed changes
 
   if (featured) {
     return (
@@ -41,6 +57,7 @@ export default function GameCard({ game, onSelect, featured = false }: Props) {
           </h3>
           <div className="flex items-center gap-2">
             <span className="rounded border border-emerald-500/30 bg-emerald-500/15 px-2 py-1 text-xs font-bold text-emerald-400">
+<<<<<<< Updated upstream
               {game.source === "free"
                 ? "Grátis"
                 : game.originalPrice === null
@@ -49,11 +66,28 @@ export default function GameCard({ game, onSelect, featured = false }: Props) {
             </span>
             <span className={`${anton.className} text-base text-white`}>
               {displayPrice}
+=======
+              {discountLabel}
+            </span>
+            <span className={`${anton.className} text-base text-white`}>
+              {promotionalPriceLabel}
+>>>>>>> Stashed changes
             </span>
           </div>
         </div>
       </button>
     );
+  }
+
+  let storeLabel = `na ${game.store}`;
+  let storeDetails = `${game.offers.length} lojas nesta consulta`;
+
+  if (isFree) {
+    storeLabel = "via GamerPower";
+    storeDetails = "Confira as condições";
+  } else if (isMonitoredBrazilianPrice(game)) {
+    storeLabel = "via GG.deals";
+    storeDetails = "Lojas oficiais";
   }
 
   return (
@@ -66,8 +100,11 @@ export default function GameCard({ game, onSelect, featured = false }: Props) {
       <div className="relative h-36 w-full overflow-hidden bg-[#121720]">
         <img
           src={game.image}
+<<<<<<< Updated upstream
           loading="lazy"
           decoding="async"
+=======
+>>>>>>> Stashed changes
           alt=""
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
@@ -76,11 +113,15 @@ export default function GameCard({ game, onSelect, featured = false }: Props) {
           {game.genre}
         </span>
         <span className="absolute right-2 top-2 rounded border border-emerald-400/20 bg-emerald-400/15 px-2 py-1 text-xs font-bold text-emerald-400">
+<<<<<<< Updated upstream
           {game.source === "free"
             ? "Grátis"
             : game.originalPrice === null
               ? "Brasil · R$"
               : `-${discount}%`}
+=======
+          {discountLabel}
+>>>>>>> Stashed changes
         </span>
       </div>
 
@@ -114,6 +155,7 @@ export default function GameCard({ game, onSelect, featured = false }: Props) {
                 </p>
               )}
               <p className={`${anton.className} mt-0.5 text-xl text-white`}>
+<<<<<<< Updated upstream
                 {displayPrice}
               </p>
             </div>
@@ -132,6 +174,14 @@ export default function GameCard({ game, onSelect, featured = false }: Props) {
                     ? "Confira as condições"
                     : `${game.offers.length} lojas nesta consulta`}
               </p>
+=======
+                {promotionalPriceLabel}
+              </p>
+            </div>
+            <div className="text-right text-[11px] leading-5 text-[#9ca8bc]">
+              <p>{storeLabel}</p>
+              <p>{storeDetails}</p>
+>>>>>>> Stashed changes
             </div>
           </div>
         </div>

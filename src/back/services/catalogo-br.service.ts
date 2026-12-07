@@ -52,9 +52,8 @@ const discoverySchema = z.array(
     title: z.string(),
     thumb: z.url({ protocol: /^https?$/ }),
     steamAppID: z.string().nullable().optional(),
-  })
+  }),
 );
-// O cache por ID reaproveita preços entre consultas na mesma instância.
 const cache = new Map<string, { expires: number; value: GGItem | null }>();
 
 const pending = new Map<string, Promise<Record<string, GGItem | null>>>();
@@ -63,7 +62,7 @@ const TTL = 60 * 60 * 1000;
 
 async function pricesFor(
   ids: string[],
-  key: string
+  key: string,
 ): Promise<Record<string, GGItem | null>> {
   const now = Date.now();
   const result: Record<string, GGItem | null> = {};
@@ -102,37 +101,40 @@ async function pricesFor(
           signal: AbortSignal.timeout(15_000),
           redirect: "error",
           cache: "no-store",
-        }
+        },
       );
 
       if (response.status === 429) {
         throw new CatalogError(
           "Limite da GG.deals atingido. Aguarde alguns minutos antes de tentar novamente.",
-          429
+          429,
         );
       }
       if (response.status === 401 || response.status === 403) {
         throw new CatalogError(
           "A chave da GG.deals não foi aceita. Confira GG_DEALS_API_KEY no servidor.",
-          502
+          502,
         );
       }
       if (!response.ok) {
         if (response.status === 400) {
-          const error = errorSchema.safeParse(await response.json().catch(() => null));
+          const error = errorSchema.safeParse(
+            await response.json().catch(() => null),
+          );
           if (
             error.success &&
-            error.data.data.message === "You need to confirm your email address."
+            error.data.data.message ===
+              "You need to confirm your email address."
           ) {
             throw new CatalogError(
               "Confirme o e-mail da conta da GG.deals para habilitar a consulta de preços.",
-              503
+              503,
             );
           }
         }
         throw new CatalogError(
           "Não foi possível consultar os preços brasileiros na GG.deals.",
-          502
+          502,
         );
       }
 
@@ -141,7 +143,7 @@ async function pricesFor(
       if (!parsed.success) {
         throw new CatalogError(
           "A GG.deals retornou um formato inesperado.",
-          502
+          502,
         );
       }
       for (const id of missing)
@@ -180,14 +182,14 @@ async function pricesFor(
 
 export async function consultarCatalogoBR(
   title: string,
-  page = 0
+  page = 0,
 ): Promise<CatalogPage> {
   const key = process.env.GG_DEALS_API_KEY?.trim();
 
   if (!key) {
     throw new CatalogError(
       "Configure GG_DEALS_API_KEY no .env.local (ou nas variáveis da Vercel) e reinicie o servidor.",
-      503
+      503,
     );
   }
   // A CheapShark fornece os candidatos. Os preços brasileiros vêm da GG.deals.
@@ -195,7 +197,7 @@ export async function consultarCatalogoBR(
   const rawDeals = await fetchCheapShark("deals", query, 300).catch(() => {
     throw new CatalogError(
       "Não foi possível descobrir jogos na CheapShark.",
-      502
+      502,
     );
   });
   const deals = discoverySchema.parse(rawDeals);

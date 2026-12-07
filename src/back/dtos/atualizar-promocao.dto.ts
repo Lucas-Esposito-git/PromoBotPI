@@ -1,11 +1,16 @@
 import { z } from "zod";
-import { PrecoSchema, UrlOfertaSchema } from "./criar.promocao.dto";
+import {
+  ImagemCapaSchema,
+  PrecoSchema,
+  UrlOfertaSchema,
+} from "./criar.promocao.dto";
 
 export const AtualizarPromocaoSchema = z
   .object({
     precoPromocional: PrecoSchema.optional(),
     precoNormal: PrecoSchema.nullable().optional(),
     url: UrlOfertaSchema.optional(),
+    imagemUrl: ImagemCapaSchema.nullable().optional(),
   })
   .strict()
   .refine(

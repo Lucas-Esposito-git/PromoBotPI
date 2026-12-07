@@ -18,7 +18,7 @@ function parseDatabaseResponse<T>(schema: z.ZodType<T>, payload: unknown): T {
 }
 
 const columns =
-  "id,fonte,moeda,preco_normal,preco_promocional,url,criado_em,atualizado_em,jogo:jogos(id,chave_externa,titulo),loja:lojas(id,nome,tipo)";
+  "id,fonte,moeda,preco_normal,preco_promocional,url,criado_em,atualizado_em,jogo:jogos(id,chave_externa,titulo,imagem_url),loja:lojas(id,nome,tipo)";
 
 export async function listarSalvas(page = 0) {
   const query = new URLSearchParams({
@@ -37,6 +37,25 @@ export async function listarSalvas(page = 0) {
     page,
     hasMore: data.length > PAGE_SIZE,
   };
+}
+
+export async function listarSalvasCatalogo(title = "") {
+  const query = new URLSearchParams({
+    select: columns,
+    order: "atualizado_em.desc,id.desc",
+    limit: "500",
+  });
+  const data = parseDatabaseResponse(
+    z.array(savedOfferSchema),
+    await supabaseRequest(`ofertas?${query}`)
+  );
+  const normalizedTitle = title.trim().toLocaleLowerCase("pt-BR");
+
+  return normalizedTitle
+    ? data.filter((offer) =>
+        offer.jogo.titulo.toLocaleLowerCase("pt-BR").includes(normalizedTitle)
+      )
+    : data;
 }
 
 export async function buscarSalva(id: string) {
@@ -64,6 +83,16 @@ export async function salvarOferta(dto: CriarPromocaoDTO) {
       body: JSON.stringify({ p_dados: dto }),
     })
   );
+
+  const saved = await buscarSalva(id);
+
+  if (dto.imagemUrl !== undefined) {
+    await supabaseRequest(`jogos?id=eq.${saved.jogo.id}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ imagem_url: dto.imagemUrl }),
+    });
+  }
 
   return buscarSalva(id);
 }
@@ -96,6 +125,16 @@ export async function atualizarOferta(id: string, dto: AtualizarPromocaoDto) {
 
   if (!rows[0]) {
     throw new DatabaseError("Oferta não encontrada.", 404);
+  }
+
+  const updatedGameId = rows[0].jogo.id;
+
+  if (dto.imagemUrl !== undefined) {
+    await supabaseRequest(`jogos?id=eq.${updatedGameId}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ imagem_url: dto.imagemUrl }),
+    });
   }
 
   return rows[0];

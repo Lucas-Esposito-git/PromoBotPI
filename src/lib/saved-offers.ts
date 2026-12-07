@@ -13,6 +13,7 @@ export const savedOfferSchema = z.object({
     id: z.string().uuid(),
     chave_externa: z.string(),
     titulo: z.string(),
+    imagem_url: z.string().nullable().optional(),
   }),
   loja: z.object({
     id: z.string().uuid(),

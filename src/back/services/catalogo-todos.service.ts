@@ -9,6 +9,7 @@ import { CatalogError } from "./catalog-error";
 import { consultarCatalogoBR } from "./catalogo-br.service";
 import { consultarGratis } from "./gamerpower.service";
 import { consultarSteam } from "./steam.service";
+import { consultarOfertasAdministrativas } from "./catalogo-admin.service";
 
 const sources = ["steam", "br", "free"] as const;
 
@@ -46,6 +47,13 @@ export async function consultarTodos(
   const seen = new Set<string>();
   const warnings = new Set<string>();
   let omitted = 0;
+
+  const savedGames: Game[] =
+    page === 0
+      ? (await consultarOfertasAdministrativas(title, "all", page).catch(() => ({
+          games: [],
+        }))).games
+      : [];
 
   // Cada fonte avança de forma independente. A Steam consulta até duas páginas por clique.
   const batches = await Promise.all(
@@ -111,6 +119,24 @@ export async function consultarTodos(
 
     return keys;
   });
+
+  if (savedGames.length) {
+    const savedKeys: string[] = [];
+
+    for (const game of savedGames) {
+      if (game.currency !== "BRL") {
+        continue;
+      }
+
+      const key = gameKey(game);
+      merged.set(key, preferGame(merged.get(key), game));
+      savedKeys.push(key);
+    }
+
+    if (savedKeys.length) {
+      pools.push(savedKeys);
+    }
+  }
 
   const games: Game[] = [];
   const longestPool = Math.max(...pools.map((pool) => pool.length));

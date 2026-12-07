@@ -1,4 +1,9 @@
-export type CatalogSource = "all" | "steam" | "br" | "usd" | "free";
+export type CatalogSource =
+  | "all"
+  | "steam"
+  | "br"
+  | "usd"
+  | "free";
 
 export interface GameOffer {
   store: string;

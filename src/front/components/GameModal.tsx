@@ -64,7 +64,15 @@ export default function GameModal({ game, onClose }: Props) {
         className="max-h-[calc(100dvh-2rem)] w-full max-w-[670px] overflow-y-auto rounded-2xl border border-[#293247] bg-[#191d25] shadow-2xl"
       >
         <div className="relative h-[235px] overflow-hidden sm:h-[245px]">
-          <img src={game.image} alt="" className="h-full w-full object-cover" />
+          {game.image ? (
+            <img src={game.image} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#292f40] to-[#151924]">
+              <span className={`${anton.className} text-7xl text-purple-300/60`}>
+                {game.title.slice(0, 1).toUpperCase()}
+              </span>
+            </div>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#191d25] via-[#191d25]/15 to-transparent" />
           <button
             type="button"

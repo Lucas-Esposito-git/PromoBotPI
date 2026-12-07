@@ -27,13 +27,21 @@ export default function GameCard({ game, onSelect, featured = false }: Props) {
         className="group relative h-[185px] w-full overflow-hidden rounded-xl border border-[#2a3041] bg-[#191d26] text-left transition hover:border-purple-500 focus-visible:outline-2 focus-visible:outline-purple-400 sm:h-[190px]"
         aria-label={`Abrir ofertas de ${game.title}`}
       >
-        <img
-          src={game.image}
-          loading="eager"
-          decoding="async"
-          alt=""
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-        />
+        {game.image ? (
+          <img
+            src={game.image}
+            loading="eager"
+            decoding="async"
+            alt=""
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#242a38] to-[#151924]">
+            <span className={`${anton.className} text-3xl text-purple-300/70`}>
+              {game.title.slice(0, 1).toUpperCase()}
+            </span>
+          </div>
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#0e1119] via-[#0e1119]/15 to-transparent" />
         <div className="absolute bottom-4 left-4 right-4">
           <h3 className={`${anton.className} mb-2 text-lg text-white`}>
@@ -64,13 +72,21 @@ export default function GameCard({ game, onSelect, featured = false }: Props) {
       aria-label={`Ver detalhes e comparar preços de ${game.title}`}
     >
       <div className="relative h-36 w-full overflow-hidden bg-[#121720]">
-        <img
-          src={game.image}
-          loading="lazy"
-          decoding="async"
-          alt=""
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-        />
+        {game.image ? (
+          <img
+            src={game.image}
+            loading="lazy"
+            decoding="async"
+            alt=""
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#242a38] to-[#151924]">
+            <span className={`${anton.className} text-5xl text-purple-300/70`}>
+              {game.title.slice(0, 1).toUpperCase()}
+            </span>
+          </div>
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-[#191d25] via-transparent to-transparent" />
         <span className="absolute bottom-2 left-2 rounded bg-[#151a22]/90 px-2 py-0.5 text-[11px] text-[#b2b8c5]">
           {game.genre}

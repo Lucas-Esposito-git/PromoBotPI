@@ -75,6 +75,12 @@ export async function supabaseRequest(
       const body = await response.json();
       code = typeof body.code === "string" ? body.code : "";
     } catch {}
+    if (response.status === 401 || response.status === 403) {
+      throw new DatabaseError(
+        "A chave SUPABASE_SECRET_KEY não está autorizada neste projeto. Gere ou restaure a chave secreta no painel do Supabase.",
+        503
+      );
+    }
     if (["23514", "23502", "22P02", "22003"].includes(code)) {
       throw new DatabaseError(
         "Os dados violam uma regra do banco. Confira preços e campos obrigatórios.",
@@ -84,7 +90,11 @@ export async function supabaseRequest(
     if (code === "23505") {
       throw new DatabaseError("O registro já existe.", 409);
     }
-    if (["42P01", "42883", "PGRST202", "PGRST205"].includes(code)) {
+    if (
+      ["42P01", "42703", "42883", "PGRST202", "PGRST204", "PGRST205"].includes(
+        code
+      )
+    ) {
       throw new DatabaseError(
         "Execute a migração SQL do PromoBot no Supabase.",
         503

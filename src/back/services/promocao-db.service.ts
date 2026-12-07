@@ -3,7 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { DatabaseError } from "../database/supabase";
 
-const MAX_BODY_BYTES = 16_384;
+const MAX_BODY_BYTES = 1_500_000;
 
 export const IdSchema = z.uuid();
 

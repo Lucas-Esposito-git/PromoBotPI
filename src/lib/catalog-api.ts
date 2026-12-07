@@ -33,7 +33,7 @@ const gameSchema = z.object({
   title: z.string(),
   store: z.string(),
   genre: z.string(),
-  image: webUrl,
+  image: z.string(),
   originalPrice: price.nullable(),
   promotionalPrice: price,
   description: z.string(),

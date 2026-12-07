@@ -1,6 +1,6 @@
 # PromoBot PI
 
-Projeto Integrador do SENAI FATESG para pesquisar e comparar ofertas de jogos digitais para PC. A página inicial agrega promoções, preços brasileiros e resgates grátis. A área administrativa salva ofertas da Steam em um banco PostgreSQL independente do catálogo ao vivo.
+Projeto Integrador do SENAI FATESG para pesquisar e comparar ofertas de jogos digitais para PC. A página inicial agrega promoções, preços brasileiros, resgates grátis e ofertas persistidas pela área administrativa em um banco PostgreSQL.
 
 ## Tecnologias
 

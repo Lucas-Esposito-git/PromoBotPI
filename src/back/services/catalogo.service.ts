@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Game } from "@/lib/games";
-import { discountPercent } from "@/lib/games";
+import { discountPercent, withOffers } from "@/lib/games";
 import {
   CHEAPSHARK_PAGE_SIZE,
   cheapSharkDealQuery,
@@ -52,18 +52,25 @@ export async function consultarCatalogo(
   for (const deal of deals) {
     const id = Number(deal.gameID);
 
-    if (!Number.isSafeInteger(id)) {
+    if (!Number.isSafeInteger(id) || deal.salePrice >= deal.normalPrice || !deal.dealID) {
       continue;
     }
 
     const store = stores.get(deal.storeID) ?? `Loja ${deal.storeID}`;
     // A CheapShark fornece dealID codificado na URL. Normalize antes de gerar o link.
-    const url = `https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(decodeURIComponent(deal.dealID))}`;
+    let dealID: string;
+    try {
+      dealID = decodeURIComponent(deal.dealID);
+    } catch {
+      continue;
+    }
+    const url = new URL("https://www.cheapshark.com/redirect");
+    url.searchParams.set("dealID", dealID);
     const offer = {
       store,
       price: deal.salePrice,
       originalPrice: deal.normalPrice,
-      url,
+      url: url.href,
     };
     let game = grouped.get(id);
 
@@ -92,14 +99,9 @@ export async function consultarCatalogo(
     } else if (offer.price < game.offers[existing].price) {
       game.offers[existing] = offer;
     }
-    if (offer.price < game.promotionalPrice) {
-      game.promotionalPrice = offer.price;
-      game.originalPrice = offer.originalPrice;
-      game.store = store;
-    }
   }
 
-  const games = [...grouped.values()];
+  const games = [...grouped.values()].map((game) => withOffers(game, game.offers));
   games
     .filter(
       (game) => discountPercent(game.originalPrice, game.promotionalPrice) >= 70

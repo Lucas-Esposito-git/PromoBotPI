@@ -3,6 +3,7 @@ import { fetchCatalogPage } from "@/lib/catalog-api";
 import {
   gameKey,
   preferGame,
+  withOffers,
   type CatalogCursor,
   type CatalogSource,
   type Game,
@@ -13,7 +14,6 @@ const SEARCH_DELAY_MS = 800;
 const emptyResult = {
   games: [] as Game[],
   omitted: 0,
-  warnings: [] as string[],
   hasMore: false,
 };
 
@@ -32,25 +32,10 @@ function mergeGames(previous: Game[], incoming: Game[], source: CatalogSource) {
       );
 
       for (const offer of game.offers) {
-        const current = offers.get(offer.store);
-
-        if (!current || offer.price < current.price) {
-          offers.set(offer.store, offer);
-        }
+        offers.set(offer.store, offer);
       }
 
-      const sorted = [...offers.values()].sort((a, b) => a.price - b.price);
-      const cheapest = sorted[0];
-
-      if (cheapest) {
-        games.set(key, {
-          ...existing,
-          offers: sorted,
-          store: cheapest.store,
-          originalPrice: cheapest.originalPrice,
-          promotionalPrice: cheapest.price,
-        });
-      }
+      games.set(key, withOffers(existing, [...offers.values()]));
     } else {
       games.set(key, game);
     }
@@ -122,7 +107,6 @@ export function useGames(search: string, source: CatalogSource) {
               source
             ),
             omitted: (page === 0 ? 0 : previous.omitted) + catalog.omitted,
-            warnings: catalog.warnings ?? [],
             hasMore: catalog.hasMore,
           }));
           current.nextPage = page + 1;
@@ -185,7 +169,6 @@ export function useGames(search: string, source: CatalogSource) {
     games: visible.games,
     hasMore: visible.hasMore,
     omitted: visible.omitted,
-    warnings: visible.warnings,
     loading: !active && !error,
     loadingMore: active && loadingMore,
     error,

@@ -44,7 +44,7 @@ export default function GameCard({ game, onSelect, featured = false }: Props) {
               {game.source === "free"
                 ? "Grátis"
                 : game.originalPrice === null
-                  ? "Brasil · R$"
+                  ? "Preço monitorado"
                   : `-${discount}%`}
             </span>
             <span className={`${anton.className} text-base text-white`}>
@@ -79,7 +79,7 @@ export default function GameCard({ game, onSelect, featured = false }: Props) {
           {game.source === "free"
             ? "Grátis"
             : game.originalPrice === null
-              ? "Brasil · R$"
+              ? "Preço monitorado"
               : `-${discount}%`}
         </span>
       </div>

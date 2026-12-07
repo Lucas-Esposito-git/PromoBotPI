@@ -40,7 +40,6 @@ export default function GamesPage() {
     retry,
     hasMore,
     omitted,
-    warnings,
     loadMore,
   } = useGames(search, source);
   const storeCount = new Set(
@@ -206,7 +205,6 @@ export default function GamesPage() {
         hasMore={hasMore}
         loadingMore={loadingMore}
         omitted={omitted}
-        warnings={warnings}
         loadMore={loadMore}
       />
 

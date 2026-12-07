@@ -16,8 +16,9 @@ const storeIcon: Record<string, string> = {
 };
 
 export default function GameModal({ game, onClose }: Props) {
+  const isOpen = game !== null;
   useEffect(() => {
-    if (!game) {
+    if (!isOpen) {
       return;
     }
 
@@ -34,7 +35,7 @@ export default function GameModal({ game, onClose }: Props) {
       document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [game, onClose]);
+  }, [isOpen, onClose]);
 
   if (!game) {
     return null;
@@ -180,10 +181,10 @@ export default function GameModal({ game, onClose }: Props) {
                   className="rounded-lg bg-[#8538ed] px-3 py-2 text-center text-xs font-bold text-white transition hover:bg-[#9b4cff]"
                 >
                   {isRegionalPrice
-                    ? "Ver lojas"
+                    ? "Ver na GG.deals"
                     : game.source === "free"
                       ? "Resgatar"
-                      : "Comprar"}
+                      : `Ver na ${offer.store}`}
                 </a>
               </div>
             ))}
@@ -197,13 +198,11 @@ export default function GameModal({ game, onClose }: Props) {
           <a
             className="mt-4 inline-block text-sm text-purple-400 underline"
             href={
-              game.source === "steam"
-                ? "https://store.steampowered.com/"
+              game.source === "steam" || isRegionalPrice
+                ? offers[0]?.url
                 : game.source === "free"
                   ? "https://www.gamerpower.com/"
-                  : game.currency === "BRL"
-                    ? "https://gg.deals/"
-                    : "https://www.cheapshark.com/"
+                  : "https://www.cheapshark.com/"
             }
             target="_blank"
             rel="noopener noreferrer"
@@ -223,8 +222,8 @@ export default function GameModal({ game, onClose }: Props) {
               : game.source === "free"
                 ? "Confira o prazo, as instruções e as condições regionais para resgatar na página da oferta. O valor de referência em dólares da GamerPower não é tratado como preço brasileiro."
                 : game.currency === "BRL"
-                  ? "Preço regional em BRL da GG.deals, com cache de até 1 hora. O endpoint não identifica a loja nem o desconto. Confira no comparador."
-                  : "Preços em USD via CheapShark. Comparação limitada às ofertas carregadas."}
+                  ? "No comparador, selecione Brasil e veja a seção de lojas oficiais. O valor exibido aqui é o último informado pela GG.deals."
+                  : "Preços em USD via CheapShark. A loja pode exibir outra moeda conforme sua região."}
           </p>
         </div>
       </section>

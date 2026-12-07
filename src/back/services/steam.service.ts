@@ -120,7 +120,7 @@ export function parseSteamRows(html: string): {
       continue;
     }
 
-    const url = `https://store.steampowered.com/app/${id}/`;
+    const url = `https://store.steampowered.com/app/${id}/?cc=br&l=brazilian`;
     games.set(id, {
       id,
       title,
@@ -174,7 +174,7 @@ export async function consultarSteam(
     `https://store.steampowered.com/search/results/?${query}`,
     {
       signal: AbortSignal.timeout(15000),
-      next: { revalidate: 300 },
+      next: { revalidate: 60 },
       headers: { "User-Agent": "PromoBotPI/1.0" },
     }
   );
@@ -196,6 +196,9 @@ export async function consultarSteam(
 
   if (!parsed.success) {
     throw new CatalogError("A Steam retornou um formato inesperado.", 502);
+  }
+  if (page > 0 && page * PAGE_SIZE >= parsed.data.total_count) {
+    return { games: [], page, source: "steam", hasMore: false, omitted: 0 };
   }
   if (parsed.data.start !== page * PAGE_SIZE) {
     throw new CatalogError(

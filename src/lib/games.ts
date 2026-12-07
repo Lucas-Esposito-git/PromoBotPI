@@ -52,7 +52,7 @@ export function gameKey(game: Game): string {
 }
 
 export function preferGame(current: Game | undefined, incoming: Game): Game {
-  if (!current) {
+  if (!current || current.source === incoming.source) {
     return incoming;
   }
   if (incoming.promotionalPrice < current.promotionalPrice) {
@@ -66,6 +66,23 @@ export function preferGame(current: Game | undefined, incoming: Game): Game {
   }
 
   return current;
+}
+
+export function withOffers(game: Game, offers: GameOffer[]): Game {
+  const sorted = [...offers].sort((a, b) => a.price - b.price);
+  const cheapest = sorted[0];
+
+  if (!cheapest) {
+    return game;
+  }
+
+  return {
+    ...game,
+    offers: sorted,
+    store: cheapest.store,
+    originalPrice: cheapest.originalPrice,
+    promotionalPrice: cheapest.price,
+  };
 }
 
 export const discountPercent = (

@@ -24,7 +24,8 @@ const ggItemSchema = z.object({
 
       return (
         url.protocol === "https:" &&
-        (url.hostname === "gg.deals" || url.hostname === "www.gg.deals")
+        (url.hostname === "gg.deals" || url.hostname === "www.gg.deals") &&
+        /^\/(?:game|pack)\/[^/]+\/?$/.test(url.pathname)
       );
     }),
   prices: z.object({
@@ -39,6 +40,10 @@ type GGItem = z.infer<typeof ggItemSchema>;
 const responseSchema = z.object({
   success: z.literal(true),
   data: z.record(z.string(), ggItemSchema.nullable()),
+});
+
+const errorSchema = z.object({
+  data: z.object({ message: z.string() }),
 });
 
 const discoverySchema = z.array(
@@ -96,7 +101,7 @@ async function pricesFor(
         {
           signal: AbortSignal.timeout(15_000),
           redirect: "error",
-          next: { revalidate: 3600 },
+          cache: "no-store",
         }
       );
 
@@ -113,6 +118,18 @@ async function pricesFor(
         );
       }
       if (!response.ok) {
+        if (response.status === 400) {
+          const error = errorSchema.safeParse(await response.json().catch(() => null));
+          if (
+            error.success &&
+            error.data.data.message === "You need to confirm your email address."
+          ) {
+            throw new CatalogError(
+              "Confirme o e-mail da conta da GG.deals para habilitar a consulta de preços.",
+              503
+            );
+          }
+        }
         throw new CatalogError(
           "Não foi possível consultar os preços brasileiros na GG.deals.",
           502
@@ -222,7 +239,7 @@ export async function consultarCatalogoBR(
       promotionalPrice: item.prices.currentRetail,
       historicalLow: item.prices.historicalRetail,
       description:
-        "Menor preço nas lojas oficiais monitoradas pela GG.deals para a região Brasil. Disponibilidade e condições devem ser conferidas no comparador.",
+        "Menor preço informado pela GG.deals para lojas oficiais no Brasil. No comparador, selecione Brasil e confira a seção de lojas oficiais.",
       rating: null,
       tags: ["PC", "Brasil"],
       offers: [

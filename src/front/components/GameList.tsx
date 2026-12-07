@@ -7,6 +7,7 @@ import GameModal from "./GameModal";
 import {
   discountPercent,
   gameKey,
+  withOffers,
   type Game,
   type CatalogSource,
 } from "@/lib/games";
@@ -28,7 +29,6 @@ type Props = {
   hasMore: boolean;
   loadingMore: boolean;
   omitted: number;
-  warnings: string[];
   loadMore: () => void;
 };
 
@@ -47,7 +47,6 @@ export default function GameList({
   hasMore,
   loadingMore,
   omitted,
-  warnings,
   loadMore,
 }: Props) {
   const [selectedStore, setSelectedStore] = useState("Todas");
@@ -60,9 +59,20 @@ export default function GameList({
         ? "lowest-price"
         : "discount"
   );
-  const [selectedGame, setSelectedGame] = useState<Game | null>(null);
+  const [selection, setSelection] = useState<{
+    key: string;
+    store?: string;
+  } | null>(null);
 
-  const closeGame = useCallback(() => setSelectedGame(null), []);
+  const closeGame = useCallback(() => setSelection(null), []);
+  const currentGame = games.find((game) => gameKey(game) === selection?.key);
+  const selectedOffers = selection?.store
+    ? currentGame?.offers.filter((offer) => offer.store === selection.store)
+    : currentGame?.offers;
+  const selectedGame =
+    currentGame && selectedOffers?.length
+      ? withOffers(currentGame, selectedOffers)
+      : null;
 
   const stores = [
     "Todas",
@@ -89,16 +99,22 @@ export default function GameList({
 
   const filteredGames = games
     .filter((game) => {
-      const matchesStore =
-        selectedStore === "Todas" ||
-        game.offers.some((offer) => offer.store === selectedStore);
       const matchesGenre =
         selectedGenre === "Todos" || game.genre === selectedGenre;
+      return matchesGenre;
+    })
+    .flatMap((game) => {
+      const offers = selectedStore === "Todas"
+        ? game.offers
+        : game.offers.filter((offer) => offer.store === selectedStore);
+      return offers.length ? [withOffers(game, offers)] : [];
+    })
+    .filter((game) => {
       const matchesDiscount =
         discountPercent(game.originalPrice, game.promotionalPrice) >=
         minDiscount;
 
-      return matchesStore && matchesGenre && matchesDiscount;
+      return matchesDiscount;
     })
     .sort((a, b) => {
       if (sortBy === "mixed") {
@@ -122,16 +138,6 @@ export default function GameList({
 
   return (
     <>
-      {warnings.length > 0 && (
-        <div
-          role="status"
-          className="mx-auto max-w-[1280px] px-6 pt-6 text-sm text-amber-300"
-        >
-          {warnings.map((message) => (
-            <p key={message}>{message}</p>
-          ))}
-        </div>
-      )}
       {error && (
         <div role="alert" className="mx-auto max-w-[1280px] p-6 text-center">
           <p>{error}</p>
@@ -181,7 +187,7 @@ export default function GameList({
               <GameCard
                 key={gameKey(game)}
                 game={game}
-                onSelect={setSelectedGame}
+                onSelect={(game) => setSelection({ key: gameKey(game) })}
                 featured
               />
             ))}
@@ -302,7 +308,10 @@ export default function GameList({
               <GameCard
                 key={gameKey(game)}
                 game={game}
-                onSelect={setSelectedGame}
+                onSelect={(game) => setSelection({
+                  key: gameKey(game),
+                  store: selectedStore === "Todas" ? undefined : selectedStore,
+                })}
               />
             ))}
           </div>

@@ -25,6 +25,7 @@ const schema = z.array(
     platforms: z.string(),
     status: z.string(),
     type: z.string(),
+    end_date: z.string().optional(),
     gamerpower_url: link,
     open_giveaway_url: link,
   })
@@ -65,11 +66,18 @@ export async function consultarGratis(
   }
 
   const term = title.trim().toLocaleLowerCase("pt-BR");
+  const now = Date.now();
   const active = data.data.filter(
-    (item) =>
-      item.status.toLowerCase() === "active" &&
-      item.type.toLowerCase() === "game" &&
-      (!term || item.title.toLocaleLowerCase("pt-BR").includes(term))
+    (item) => {
+      // O prazo da API usa UTC e pode vir como "N/A".
+      const expires = Date.parse((item.end_date ?? "").replace(" ", "T") + "Z");
+      return (
+        item.status.toLowerCase() === "active" &&
+        item.type.toLowerCase() === "game" &&
+        (!Number.isFinite(expires) || expires > now) &&
+        (!term || item.title.toLocaleLowerCase("pt-BR").includes(term))
+      );
+    }
   );
   const start = page * PAGE_SIZE;
   const games: Game[] = active.slice(start, start + PAGE_SIZE).map((item) => ({
